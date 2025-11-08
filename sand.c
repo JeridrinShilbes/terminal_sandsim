@@ -7,16 +7,16 @@
 #define SIZE 100
 char* CLR_SCRN_ANSI="\e[1;1H\e[2J";
 
-void printFrame(bool **state,int** color);
+void printFrame(bool **state);
 bool** initGrid();
 void clearScreen();
-void addSand(bool **log,int** color);
+void addSand(bool **log);
 void delay(int frameRate);
-void update(bool** log,int** colorGrid);
+void update(bool** log);
 bool peek(int y,int x,bool** log);
 int checkFall(int y,int x,bool** log);
 void gridCpy(bool** source,bool** target);
-int** initColor();
+
 
 
 int main()
@@ -24,28 +24,26 @@ int main()
 	srand(time(NULL));
 	int frameRate=24;
 	bool** log=initGrid();
-	int** colorGrid=initColor();
 	while(1)
 	{
-		addSand(log,colorGrid);
-		printFrame(log,colorGrid);
+		addSand(log);
+		printFrame(log);
 		delay(frameRate);
 		clearScreen();
-		update(log,colorGrid);
+		update(log);
 
 	}
 }
 
 
 //frame printer function
-void printFrame(bool **state,int** color)
+void printFrame(bool **state)
 {
 	for(int i=0;i<SIZE;i++)
 	{
 		for(int j=0;j<SIZE;j++)
 		{
-			int c=*((*(color+i)+j));
-			if(peek(i,j,state))printf("\033[%dm",c);
+			if(peek(i,j,state))printf("\033[43m");
 			printf("   \033[0m");
 		}
 		printf("\n");
@@ -72,12 +70,12 @@ void clearScreen()
 }
 
 //add sand to it in random
-void addSand(bool **log,int** color)
+void addSand(bool **log)
 {
 	int sandPos=rand()%SIZE;
 	while(*((*log)+sandPos))sandPos=rand()%SIZE;
 	*((*log)+sandPos)=true;
-	*((*color)+sandPos)=(rand()%7)+41;
+
 }
 
 //adds delay based on framerate
@@ -88,7 +86,7 @@ void delay(int frameRate)
 
 
 //function to update 
-void update(bool** log,int** colorGrid)
+void update(bool** log)
 {
 	bool **temp=initGrid();
 	for(int i=0;i<SIZE;i++)
@@ -97,7 +95,7 @@ void update(bool** log,int** colorGrid)
 		{
 			if(peek(i,j,log))
 			{
-				int* color=((*(colorGrid+i))+j);
+
 
 				int fall=checkFall(i,j,log);
 				if(!fall)
@@ -106,27 +104,17 @@ void update(bool** log,int** colorGrid)
 				}
 				else if(fall==2)
 				{
-					*((*(temp+i+1))+j)=true;
-					int c= *color;
-					*color=0;
-					*((*(colorGrid+i+1))+j)=c;		
+					*((*(temp+i+1))+j)=true;	
 
 				}
 				else if(fall==3)
 				{
-					*((*(temp+i+1))+j+1)=true;
-					int c= *color;
-					*color=0;
-					*((*(colorGrid+i+1))+j+1)=c;		
+					*((*(temp+i+1))+j+1)=true;	
 
 				}
 				else if(fall==1)
 				{
-					*((*(temp+i+1))+j-1)=true;
-					int c= *color;
-					*color=0;
-					*((*(colorGrid+i+1))+j-1)=c;		
-
+					*((*(temp+i+1))+j-1)=true;	
 				}
 			}
 
@@ -140,7 +128,7 @@ void update(bool** log,int** colorGrid)
 
 //function to make peeking into the array easier without writing pointer arithematic
 bool peek(int y,int x,bool** log)
-{https://play.ertdfgcvb.xyz/#/src/basics/performance_test
+{
 	return *((*(log+y))+x);
 }
 
@@ -169,15 +157,5 @@ void gridCpy(bool** source,bool** target)
 		}
 	}
 }
-//funcrtion to init color grid
-int** initColor()
-{
-	int** log=(int  **) malloc(SIZE*sizeof(int*));
-	for(int i=0;i<SIZE;i++)
-	{
-		log[i]=(int*) malloc(SIZE*sizeof(int));
-		for(int j=0;j<SIZE;j++) *((*(log+i))+j)=0;
-	}
-	return log;
-}
+
 
