@@ -6,16 +6,22 @@
 
 #define SIZE 100
 char* CLR_SCRN_ANSI="\e[1;1H\e[2J";
+int sandSource=SIZE/2;
+int sourceDir=1;
+int borderColor=47;
+int sandColor=43;
+int solidColor=41;
 
-void printFrame(bool **state);
+void printFrame(bool **state,bool** solid);
 bool** initGrid();
 void clearScreen();
 void addSand(bool **log);
 void delay(int frameRate);
-void update(bool** log);
+void update(bool** log,bool** solid);
 bool peek(int y,int x,bool** log);
 int checkFall(int y,int x,bool** log);
 void gridCpy(bool** source,bool** target);
+void setSolid(bool** solid,int s);
 
 
 
@@ -24,30 +30,40 @@ int main()
 	srand(time(NULL));
 	int frameRate=24;
 	bool** log=initGrid();
+	bool** solid=initGrid();
+	setSolid(solid,20);
 	while(1)
 	{
 		addSand(log);
-		printFrame(log);
+		printFrame(log,solid);
 		delay(frameRate);
 		clearScreen();
-		update(log);
+		update(log,solid);
 
 	}
 }
 
 
 //frame printer function
-void printFrame(bool **state)
+void printFrame(bool **state,bool** solid)
 {
+	printf("\033[%dm",borderColor);
+	for(int i=0;i<3*SIZE +2;i++)printf(" ");
+	printf("\033[0m\n");
 	for(int i=0;i<SIZE;i++)
 	{
+		printf("\033[%dm \033[0m",borderColor);
 		for(int j=0;j<SIZE;j++)
 		{
-			if(peek(i,j,state))printf("\033[43m");
+			if(peek(i,j,solid)){printf("\033[%dm",solidColor);}
+			else if(peek(i,j,state))printf("\033[%dm",sandColor);
 			printf("   \033[0m");
 		}
-		printf("\n");
+		printf("\033[%dm \033[0m\n",borderColor);
 	}
+	printf("\033[%dm",borderColor);
+	for(int i=0;i<3*SIZE +2;i++)printf(" ");
+	printf("\033[0m\n");
 }
 
 
@@ -72,9 +88,13 @@ void clearScreen()
 //add sand to it in random
 void addSand(bool **log)
 {
-	int sandPos=rand()%SIZE;
-	while(*((*log)+sandPos))sandPos=rand()%SIZE;
-	*((*log)+sandPos)=true;
+	// int sandPos=rand()%SIZE;
+	// while(*((*log)+sandPos))sandPos=rand()%SIZE;
+	// *((*log)+sandPos)=true;
+	*((*log)+ (sandSource))=true;
+	//to make the sand source move
+	// sandSource+=sourceDir;
+	// if(sandSource==0 || sandSource==SIZE-1)sourceDir*=-1;
 
 }
 
@@ -86,14 +106,18 @@ void delay(int frameRate)
 
 
 //function to update 
-void update(bool** log)
+void update(bool** log,bool** solid)
 {
 	bool **temp=initGrid();
 	for(int i=0;i<SIZE;i++)
 	{
 		for(int j=0;j<SIZE;j++)
 		{
-			if(peek(i,j,log))
+			if(peek(i,j,solid))
+			{
+				*((*(temp+i))+j)=true;
+			}
+			else if(peek(i,j,log))
 			{
 
 
@@ -139,10 +163,19 @@ bool peek(int y,int x,bool** log)
 	//3- falls to the right
 int checkFall(int y,int x,bool **log)
 {
+	//no drop
 	if(y==SIZE-1)return 0;
+	//drop straight
 	if(!peek(y+1,x,log))return 2;
+	//drop either side
+	if((x!=0 && !peek(y+1,x-1,log))
+	&& 
+	(x!=SIZE-1 && !peek(y+1,x+1,log)))return (rand()%2)?1:2;
+	//drop left
 	if(x!=0 && !peek(y+1,x-1,log))return 1;
+	//drop right
 	if(x!=SIZE-1 && !peek(y+1,x+1,log))return 3;
+	//no drop
 	return 0;
 }
 	
@@ -157,5 +190,14 @@ void gridCpy(bool** source,bool** target)
 		}
 	}
 }
-
-
+//function to make a solid container inside the frame
+void setSolid(bool** solid,int s)
+{
+	int n=(SIZE-s)/2;
+	for(int i=n;i<n+s;i++)
+	{
+		*((*(solid+SIZE-1))+i)=true;
+		*((*(solid+SIZE-s+(i-n)))+n)=true;
+		*((*(solid+SIZE-s+(i-n)))+n+s)=true;
+	}
+}
